@@ -150,6 +150,7 @@ public static class ClawbonkBuilder
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emission.Value);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
         if (transparent)
         {
