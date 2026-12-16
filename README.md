@@ -1,22 +1,27 @@
 # Clawbonk
 
-Arcade game in Unity. Crabs pop out of nine holes on the beach and you have 60 seconds to bonk as many as you can with a wooden mallet.
+A battery-powered crab whacking toy, in Unity. Crabs pop out of nine holes and you have 60 seconds to bonk as many as you can with a squeaky hammer.
 
-- Crab: +10
-- Gold crab: +30 and two extra seconds
-- Hermit crab: hides in its shell after the first bonk, takes two to score +25
-- Jellyfish: leave it alone, bonking one costs 15 points and your combo
+- Crab: 10 points
+- Gold crab: 30 points and two extra seconds
+- Hermit crab: the first bonk knocks its shell off, the second one scores 25
+- Jellyfish: don't touch it. Each one you hit drains a battery, and the toy only has three
 
-Every five bonks in a row raises the multiplier, up to x4. Missing or letting a crab get away resets it. The holes come faster and stay up for less time as the round goes on.
+Every five bonks in a row raises the multiplier, up to x4. Missing, or letting a crab get away, resets it. The seven best scores go on the label with your initials.
+
+The idea comes from a VR whack-a-mole I made with three classmates. The lives and the score board with names are from that one. The code and the art here are new.
 
 ## Controls
 
-- Mouse to aim, left click or Space to bonk
-- Gamepad: left stick to aim, A or right trigger to bonk
-- Keyboard: Q W E / A S D / Z X C bonk the nine holes directly
-- Esc or Start: pause
+| | Mouse and keyboard | Gamepad |
+|---|---|---|
+| Aim | Mouse | Left stick |
+| Bonk | Left click or Space | A or right trigger |
+| Bonk a hole directly | Q W E / A S D / Z X C | |
+| Pause | Esc | Start |
 
-## Running it
+## Run it
 
-Unity 6000.3.15f1 (URP). Open `Assets/Clawbonk/Scenes/Beach.unity` and press Play.
-`Clawbonk > Build Scene` rebuilds the beach and `Clawbonk > Build Windows` makes a build. The tests cover scoring, combo and pacing.
+Unity 6000.3.15f1, URP. Open `Assets/Clawbonk/Scenes/Toybox.unity` and press Play.
+
+`Clawbonk > Build Scene` puts the scene together again from the models and `Clawbonk > Build Windows` makes the build. Scoring, pacing and the score table live in `Scripts/Core` and have tests.

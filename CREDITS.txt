@@ -1,8 +1,9 @@
 CLAWBONK
-Design, programming and art: Christian Xavier Nieto
+A game by Christian Xavier Nieto
 
-Beach, critters, mallet, logo and icon: made in code for this game
-Sound effects: synthesized in code
+3D models and icon: made in Blender for this game
+Logo and interface: made for this game
+Music and sound effects: synthesized in code
 
 Fonts
 Luckiest Guy - Astigmatic - Apache License 2.0
