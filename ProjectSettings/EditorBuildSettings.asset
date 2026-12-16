@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Clawbonk/Scenes/Beach.unity
-    guid: 07d204ee887df684098346d77f9941b6
+    path: Assets/Clawbonk/Scenes/Toybox.unity
+    guid: fb30df0c67241ee45b0b672efb8526fa
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
