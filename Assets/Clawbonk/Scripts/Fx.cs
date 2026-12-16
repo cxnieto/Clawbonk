@@ -2,7 +2,7 @@ using UnityEngine;
 
 public static class Fx
 {
-    static ParticleSystem sand, stars, sparkle, zap;
+    static ParticleSystem puff, stars, sparkle, zap;
 
     static ParticleSystem Make(string name, Color a, Color b, float size, float speed, float life, float gravity, string material)
     {
@@ -36,8 +36,8 @@ public static class Fx
 
     static void Ensure()
     {
-        if (sand) return;
-        sand = Make("FX Sand", new Color(0.98f, 0.88f, 0.66f, 0.9f), new Color(0.9f, 0.76f, 0.52f, 0.7f), 0.5f, 3.2f, 0.6f, 0.6f, "M_Soft");
+        if (puff) return;
+        puff = Make("FX Puff", new Color(1f, 1f, 1f, 0.85f), new Color(1f, 0.95f, 0.82f, 0.6f), 0.42f, 3f, 0.4f, 0.1f, "M_Soft");
         stars = Make("FX Stars", new Color(1f, 0.92f, 0.35f), new Color(1f, 1f, 0.85f), 0.45f, 5f, 0.5f, 0.4f, "M_Star");
         sparkle = Make("FX Sparkle", new Color(1f, 0.85f, 0.2f), new Color(1f, 0.98f, 0.7f), 0.35f, 6f, 0.9f, -0.1f, "M_Star");
         zap = Make("FX Zap", new Color(0.55f, 0.95f, 1f), new Color(1f, 0.6f, 0.95f), 0.4f, 4f, 0.4f, 0f, "M_Soft");
@@ -49,7 +49,7 @@ public static class Fx
         ps.Emit(count);
     }
 
-    public static void Sand(Vector3 at, int count = 14) { Ensure(); Emit(sand, at, count); }
+    public static void Puff(Vector3 at, int count = 12) { Ensure(); Emit(puff, at, count); }
     public static void Stars(Vector3 at) { Ensure(); Emit(stars, at, 10); }
     public static void Sparkle(Vector3 at) { Ensure(); Emit(sparkle, at, 30); }
     public static void Zap(Vector3 at) { Ensure(); Emit(zap, at, 24); }

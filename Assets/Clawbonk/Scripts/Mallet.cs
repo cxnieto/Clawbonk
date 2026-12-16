@@ -4,7 +4,9 @@ using UnityEngine.InputSystem;
 
 public class Mallet : MonoBehaviour
 {
-    public Transform pivot;
+    const float Rest = -74f;
+
+    public Transform pivot, aim;
     public Rect field = new(-3.6f, -3.1f, 7.2f, 6.2f);
     public Action<Vector3> impact;
 
@@ -14,7 +16,7 @@ public class Mallet : MonoBehaviour
 
     Vector3[] holes;
     Vector3 target, cursor;
-    float swing = -1f;
+    float swing = -1f, squash;
     bool impactSent;
     Camera cam;
 
@@ -31,24 +33,29 @@ public class Mallet : MonoBehaviour
         if (Active) ReadInput();
         transform.position = Vector3.Lerp(transform.position, target, 1f - Mathf.Exp(-Time.deltaTime * 28f));
 
-        float raised = -42f;
+        float raised = Rest;
         if (swing >= 0f)
         {
             swing += Time.deltaTime;
             const float down = 0.07f, back = 0.16f;
-            if (swing < down) raised = Mathf.Lerp(-42f, 8f, swing / down);
+            if (swing < down) raised = Mathf.Lerp(Rest, 8f, swing / down);
             else
             {
                 if (!impactSent)
                 {
                     impactSent = true;
+                    squash = 1f;
                     impact?.Invoke(new Vector3(target.x, 0f, target.z));
                 }
-                raised = Mathf.Lerp(8f, -42f, (swing - down) / back);
+                raised = Mathf.Lerp(8f, Rest, (swing - down) / back);
                 if (swing >= down + back) swing = -1f;
             }
         }
+        squash = Mathf.MoveTowards(squash, 0f, Time.deltaTime * 6f);
         pivot.localRotation = Quaternion.Euler(raised, 0f, 0f);
+        pivot.localScale = new Vector3(1f + squash * 0.2f, 1f - squash * 0.3f, 1f);
+        aim.position = new Vector3(target.x, aim.position.y, target.z);
+        aim.localScale = Vector3.one * (1.5f - squash * 0.5f);
     }
 
     void ReadInput()
