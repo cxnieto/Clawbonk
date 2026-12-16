@@ -4,24 +4,33 @@ using UnityEngine.UI;
 
 public class Ui
 {
-    public static readonly Color Ink = new(0.1f, 0.18f, 0.27f), Coral = new(1f, 0.38f, 0.3f), Sun = new(1f, 0.8f, 0.25f),
-        Teal = new(0.1f, 0.68f, 0.78f), Cream = new(1f, 0.97f, 0.9f);
+    const float CornerPixels = 60f;
+
+    public static readonly Color Ink = Hex(0x16284A), Coral = Hex(0xFF5A47), CoralDark = Hex(0xC2352A), Sun = Hex(0xFFCB2E), SunDark = Hex(0xD99410),
+        Teal = Hex(0x18B4D0), TealDark = Hex(0x0B7C96), Cream = Hex(0xFFF6E0), CreamDark = Hex(0xDDCDA6), Grey = Hex(0x8C9BB0), GreyDark = Hex(0x5D6B82),
+        Green = Hex(0x4CD164), Jelly = Hex(0xB58CFF);
+
+    public static readonly Vector2 TopLeft = new(0f, 1f), TopRight = new(1f, 1f), Top = new(0.5f, 1f), Middle = new(0.5f, 0.5f), BottomLeft = new(0f, 0f);
 
     public readonly RectTransform Root;
     readonly Font display, body;
-    readonly Sprite rounded;
+    readonly Sprite block, disc, bolt, arrow, logo;
 
-    public Ui(string name, int order)
+    static Color Hex(int rgb) => new((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+
+    public static Color Fade(Color c, float alpha) => new(c.r, c.g, c.b, alpha);
+
+    public Ui()
     {
         display = Resources.Load<Font>("Fonts/LuckiestGuy-Regular");
         body = Resources.Load<Font>("Fonts/Nunito-Bold");
-        var tex = Resources.Load<Texture2D>("UI/rounded");
-        rounded = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(24, 24, 24, 24));
-
-        var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        var canvas = go.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = order;
+        block = Load("block", 62f);
+        disc = Load("disc");
+        bolt = Load("bolt");
+        arrow = Load("arrow");
+        logo = Load("logo");
+        var go = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
         var scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -29,43 +38,74 @@ public class Ui
         Root = (RectTransform)go.transform;
     }
 
-    public static RectTransform Place(GameObject go, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
+    static Sprite Load(string name, float border = 0f)
     {
-        var rect = (RectTransform)go.transform;
+        var tex = Resources.Load<Texture2D>("UI/" + name);
+        return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Middle, 100f, 0, SpriteMeshType.FullRect, Vector4.one * border);
+    }
+
+    public RectTransform Box(Transform parent, string name, Vector2 anchor, Vector2 at, Vector2 size)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
         rect.SetParent(parent, false);
         rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-        rect.anchoredPosition = position;
+        rect.anchoredPosition = new Vector2(at.x, -at.y);
         rect.sizeDelta = size;
         return rect;
     }
 
-    public RectTransform Panel(Transform parent, Vector2 anchor, Vector2 position, Vector2 size, Color color)
+    public RectTransform Screen(string name)
     {
-        var go = new GameObject("Panel", typeof(RectTransform), typeof(Image));
-        var image = go.GetComponent<Image>();
-        image.sprite = rounded;
-        image.type = Image.Type.Sliced;
-        image.color = color;
-        image.raycastTarget = false;
-        return Place(go, parent, anchor, position, size);
-    }
-
-    public RectTransform Group(Transform parent)
-    {
-        var go = new GameObject("Group", typeof(RectTransform));
-        var rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
+        var rect = Box(Root, name, Middle, Vector2.zero, Vector2.zero);
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
         return rect;
     }
 
-    public Text Label(Transform parent, string text, int size, Vector2 anchor, Vector2 position, Color color, bool title = false, TextAnchor align = TextAnchor.MiddleCenter)
+    public Image Plastic(Transform parent, Vector2 anchor, Vector2 at, Vector2 size, Color color, float radius)
     {
-        var go = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(Shadow));
-        Place(go, parent, anchor, position, new Vector2(1400f, size * 1.4f));
-        var label = go.GetComponent<Text>();
+        var image = Box(parent, "Plastic", anchor, at, size).gameObject.AddComponent<Image>();
+        image.sprite = radius > 0f ? block : null;
+        image.type = radius > 0f ? Image.Type.Sliced : Image.Type.Simple;
+        if (radius > 0f) image.pixelsPerUnitMultiplier = CornerPixels / radius;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    public Image Gloss(Transform parent, Vector2 at, Vector2 size, float alpha = 0.45f) => Plastic(parent, TopLeft, at, size, Fade(Color.white, alpha), Mathf.Min(size.x, size.y) * 0.5f);
+
+    public Image Disc(Transform parent, Vector2 anchor, Vector2 at, Vector2 size, Color color) => Picture(parent, disc, anchor, at, size, color);
+
+    public Image Logo(Transform parent, Vector2 at, float width) => Picture(parent, logo, TopLeft, at, new Vector2(width, width * logo.rect.height / logo.rect.width), Color.white);
+
+    Image Picture(Transform parent, Sprite sprite, Vector2 anchor, Vector2 at, Vector2 size, Color color)
+    {
+        var image = Plastic(parent, anchor, at, size, color, 0f);
+        image.sprite = sprite;
+        return image;
+    }
+
+    public Image Cover(Transform parent, Color color)
+    {
+        var image = Plastic(parent, Middle, Vector2.zero, new Vector2(6000f, 6000f), color, 0f);
+        image.raycastTarget = true;
+        return image;
+    }
+
+    public RectTransform Panel(Transform parent, Vector2 anchor, Vector2 at, Vector2 size, Color face, Color side)
+    {
+        var root = Box(parent, "Panel", anchor, at, size);
+        Plastic(root, TopLeft, new Vector2(-8f, -8f), size + new Vector2(16f, 32f), Ink, 56f);
+        Plastic(root, TopLeft, new Vector2(0f, 14f), size, side, 48f);
+        Plastic(root, TopLeft, Vector2.zero, size, face, 48f).raycastTarget = true;
+        Gloss(root, new Vector2(40f, 14f), new Vector2(size.x - 80f, 14f));
+        return root;
+    }
+
+    public Text Label(Transform parent, string text, int size, Vector2 anchor, Vector2 at, Vector2 box, Color color, bool title = true, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        var label = Box(parent, "Label", anchor, at, box).gameObject.AddComponent<Text>();
         label.text = text;
         label.font = title ? display : body;
         label.fontSize = size;
@@ -74,49 +114,120 @@ public class Ui
         label.raycastTarget = false;
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;
-        var shadow = go.GetComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, title ? 0.35f : 0.2f);
-        shadow.effectDistance = title ? new Vector2(0f, -5f) : new Vector2(0f, -2f);
         return label;
     }
 
-    public UnityEngine.UI.Button MakeButton(Transform parent, string text, Vector2 anchor, Vector2 position, Color color, UnityAction action, float width = 380f)
+    public Text Outlined(Transform parent, string text, int size, Vector2 anchor, Vector2 at, Color color, bool title = true)
     {
-        var rect = Panel(parent, anchor, position, new Vector2(width, 84f), Color.white);
-        rect.name = text;
-        var image = rect.GetComponent<Image>();
-        image.raycastTarget = true;
-        var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>();
-        var colors = button.colors;
-        colors.normalColor = color;
-        colors.highlightedColor = Color.Lerp(color, Color.white, 0.35f);
-        colors.selectedColor = Color.Lerp(color, Color.white, 0.35f);
-        colors.pressedColor = Color.Lerp(color, Color.black, 0.15f);
-        colors.fadeDuration = 0.08f;
-        button.colors = colors;
+        var label = Label(parent, text, size, anchor, at, new Vector2(900f, size * 1.4f), color, title);
+        var outline = label.gameObject.AddComponent<Outline>();
+        outline.effectColor = Ink;
+        outline.effectDistance = Vector2.one * Mathf.Max(2f, size * 0.05f);
+        outline.useGraphicAlpha = true;
+        var shadow = label.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = Ink;
+        shadow.effectDistance = new Vector2(0f, -size * 0.09f);
+        return label;
+    }
+
+    public PushButton Button(Transform parent, string text, Vector2 at, Color face, Color side, UnityAction action, float width = 420f)
+    {
+        var root = Box(parent, text, TopLeft, at, new Vector2(width, 112f));
+        var socket = Plastic(root, TopLeft, new Vector2(0f, 14f), new Vector2(width, 98f), Ink, 40f);
+        socket.raycastTarget = true;
+        Plastic(root, TopLeft, new Vector2(6f, 16f), new Vector2(width - 12f, 88f), side, 36f);
+        var cap = Box(root, "Cap", TopLeft, new Vector2(6f, 4f), new Vector2(width - 12f, 86f));
+        Plastic(cap, TopLeft, Vector2.zero, cap.sizeDelta, face, 36f).raycastTarget = true;
+        Gloss(cap, new Vector2(24f, 8f), new Vector2(width - 60f, 16f));
+        var button = root.gameObject.AddComponent<PushButton>();
+        button.label = Label(cap, text, 48, TopLeft, new Vector2(0f, 15f), cap.sizeDelta, Color.white);
+        button.Set(cap, socket);
         button.onClick.AddListener(Sfx.Click);
         button.onClick.AddListener(action);
-        rect.gameObject.AddComponent<ButtonBounce>();
-        var label = Label(rect, text, 40, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), Color.white, true);
-        label.rectTransform.sizeDelta = new Vector2(width, 84f);
         return button;
     }
-}
 
-public class ButtonBounce : MonoBehaviour, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IDeselectHandler,
-    UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
-{
-    float target = 1f;
-
-    void OnEnable()
+    public Drum[] Counter(Transform parent, Vector2 at, int digits)
     {
-        target = 1f;
-        transform.localScale = Vector3.one;
+        var drums = new Drum[digits];
+        for (int i = 0; i < digits; i++)
+        {
+            var root = Box(parent, "Digit", TopLeft, at + Vector2.right * (80f * i), new Vector2(72f, 104f));
+            Plastic(root, TopLeft, Vector2.zero, root.sizeDelta, Cream, 10f);
+            var window = Box(root, "Window", TopLeft, Vector2.zero, root.sizeDelta);
+            window.gameObject.AddComponent<RectMask2D>();
+            drums[i] = root.gameObject.AddComponent<Drum>();
+            drums[i].now = Label(window, "0", 78, TopLeft, Vector2.zero, root.sizeDelta, Ink);
+            drums[i].old = Label(window, "", 78, TopLeft, Vector2.zero, root.sizeDelta, Ink);
+            Plastic(root, TopLeft, Vector2.zero, new Vector2(72f, 26f), Fade(CreamDark, 0.6f), 10f);
+            Plastic(root, TopLeft, new Vector2(0f, 78f), new Vector2(72f, 26f), Fade(CreamDark, 0.6f), 10f);
+        }
+        return drums;
     }
 
-    void Update() => transform.localScale = Vector3.one * Mathf.Lerp(transform.localScale.x, target, Time.unscaledDeltaTime * 14f);
-    public void OnSelect(UnityEngine.EventSystems.BaseEventData e) => target = 1.07f;
-    public void OnDeselect(UnityEngine.EventSystems.BaseEventData e) => target = 1f;
-    public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => target = 1.07f;
-    public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) => target = 1f;
+    public BatteryIcon Battery(Transform parent, Vector2 at)
+    {
+        var root = Box(parent, "Battery", BottomLeft, new Vector2(at.x, -at.y), new Vector2(76f, 132f));
+        Plastic(root, TopLeft, new Vector2(24f, 0f), new Vector2(28f, 24f), Grey, 6f);
+        Plastic(root, TopLeft, new Vector2(0f, 12f), new Vector2(76f, 120f), Ink, 18f);
+        Plastic(root, TopLeft, new Vector2(7f, 19f), new Vector2(62f, 106f), GreyDark, 12f);
+        var icon = root.gameObject.AddComponent<BatteryIcon>();
+        icon.charge = Plastic(root, TopLeft, new Vector2(7f, 19f), new Vector2(62f, 106f), Green, 12f).gameObject;
+        Picture(icon.charge.transform, bolt, TopLeft, new Vector2(17f, 28f), new Vector2(34f, 50f), Color.white);
+        Gloss(root, new Vector2(14f, 26f), new Vector2(11f, 90f), 0.4f);
+        return icon;
+    }
+
+    public ComboBulb Bulb(Transform parent, Vector2 at, int multiplier)
+    {
+        var root = Box(parent, "Bulb", TopLeft, at, new Vector2(84f, 84f));
+        Disc(root, TopLeft, Vector2.zero, root.sizeDelta, Ink);
+        var glass = Disc(root, TopLeft, new Vector2(8f, 8f), new Vector2(68f, 68f), TealDark);
+        Disc(root, TopLeft, new Vector2(18f, 13f), new Vector2(34f, 20f), Fade(Color.white, 0.35f));
+        var bulb = root.gameObject.AddComponent<ComboBulb>();
+        bulb.glass = glass;
+        bulb.label = Label(root, "x" + multiplier, 34, TopLeft, new Vector2(0f, 4f), root.sizeDelta, Grey);
+        return bulb;
+    }
+
+    public LetterWheel Wheel(Transform parent, Vector2 at)
+    {
+        var root = Box(parent, "Letter", TopLeft, at, new Vector2(130f, 210f));
+        var frame = Plastic(root, TopLeft, new Vector2(0f, 34f), new Vector2(130f, 142f), Ink, 24f);
+        Plastic(root, TopLeft, new Vector2(9f, 43f), new Vector2(112f, 124f), Cream, 16f);
+        Plastic(root, TopLeft, new Vector2(9f, 43f), new Vector2(112f, 24f), Fade(CreamDark, 0.6f), 12f);
+        var wheel = root.gameObject.AddComponent<LetterWheel>();
+        wheel.frame = frame;
+        wheel.label = Label(root, "A", 100, TopLeft, new Vector2(0f, 40f), new Vector2(130f, 142f), Coral);
+        foreach (int step in new[] { -1, 1 })
+        {
+            var hit = Plastic(root, TopLeft, new Vector2(0f, step < 0 ? -20f : 178f), new Vector2(130f, 54f), Color.clear, 0f);
+            hit.raycastTarget = true;
+            var tip = Picture(hit.transform, arrow, Middle, Vector2.zero, new Vector2(50f, 24f), SunDark);
+            if (step > 0) tip.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            var button = hit.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => wheel.Turn(step));
+        }
+        return wheel;
+    }
+
+    public Clock Clock(Transform parent)
+    {
+        var root = Box(parent, "Clock", Top, new Vector2(0f, 12f), new Vector2(224f, 224f));
+        Disc(root, TopLeft, Vector2.zero, root.sizeDelta, Ink);
+        Disc(root, TopLeft, new Vector2(10f, 12f), new Vector2(204f, 204f), SunDark);
+        Disc(root, TopLeft, new Vector2(10f, 8f), new Vector2(204f, 200f), Sun);
+        Disc(root, TopLeft, new Vector2(28f, 24f), new Vector2(168f, 168f), CreamDark);
+        var clock = root.gameObject.AddComponent<Clock>();
+        clock.pie = Disc(root, TopLeft, new Vector2(28f, 24f), new Vector2(168f, 168f), Coral);
+        clock.pie.type = Image.Type.Filled;
+        clock.pie.fillMethod = Image.FillMethod.Radial360;
+        clock.pie.fillOrigin = (int)Image.Origin360.Top;
+        clock.pie.fillClockwise = false;
+        Disc(root, TopLeft, new Vector2(46f, 42f), new Vector2(132f, 132f), Cream);
+        clock.label = Label(root, "60", 78, TopLeft, new Vector2(46f, 48f), new Vector2(132f, 132f), Ink);
+        return clock;
+    }
 }
