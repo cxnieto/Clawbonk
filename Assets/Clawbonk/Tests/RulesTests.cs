@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 
 public class RulesTests
@@ -28,10 +30,21 @@ public class RulesTests
     }
 
     [Test]
-    public void JellyfishCostPoints()
+    public void OnlyJellyfishDrainBatteries()
     {
-        Assert.Less(Rules.Points(CritterKind.Jelly), 0);
-        Assert.Greater(Rules.Points(CritterKind.Gold), Rules.Points(CritterKind.Crab));
+        foreach (CritterKind kind in System.Enum.GetValues(typeof(CritterKind)))
+        {
+            Assert.AreEqual(kind == CritterKind.Jelly, Rules.DrainsBattery(kind));
+            Assert.AreEqual(kind != CritterKind.Jelly, Rules.Points(kind) > 0);
+        }
+    }
+
+    [Test]
+    public void WarmUpGoesEasyOnJellyfish()
+    {
+        Assert.Less(Rules.JellyChance(5f), 0.05f);
+        Assert.Greater(Rules.JellyChance(Rules.WarmUp), Rules.JellyChance(Rules.WarmUp - 1f));
+        Assert.LessOrEqual(Rules.JellyChance(200f), 0.2f);
     }
 
     [Test]
@@ -44,16 +57,9 @@ public class RulesTests
     [Test]
     public void RollCoversEveryKindAndMostlyCrabs()
     {
-        int crabs = 0;
-        var seen = new System.Collections.Generic.HashSet<CritterKind>();
-        for (int i = 0; i < 1000; i++)
-        {
-            var kind = Rules.Roll(i / 1000f, 45f);
-            seen.Add(kind);
-            if (kind == CritterKind.Crab) crabs++;
-        }
-        Assert.AreEqual(4, seen.Count);
-        Assert.Greater(crabs, 500);
+        var rolls = Enumerable.Range(0, 1000).Select(i => Rules.Roll(i / 1000f, 45f)).ToList();
+        Assert.AreEqual(4, new HashSet<CritterKind>(rolls).Count);
+        Assert.Greater(rolls.Count(k => k == CritterKind.Crab), 500);
     }
 
     [TestCase(0, 0, 0)]
