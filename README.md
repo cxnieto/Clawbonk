@@ -2,6 +2,8 @@
 
 A battery-powered crab whacking toy, in Unity. Crabs pop out of nine holes and you have 60 seconds to bonk as many as you can with a squeaky hammer.
 
+![Crab and hermit crab](Docs/bonk.jpg)
+
 - Crab: 10 points
 - Gold crab: 30 points and two extra seconds
 - Hermit crab: the first bonk knocks its shell off, the second one scores 25
@@ -10,6 +12,11 @@ A battery-powered crab whacking toy, in Unity. Crabs pop out of nine holes and y
 Every five bonks in a row raises the multiplier, up to x4. Missing, or letting a crab get away, resets it. The seven best scores go on the label with your initials.
 
 The idea comes from a VR whack-a-mole I made with three classmates. The lives and the score board with names are from that one. The code and the art here are new.
+
+| | |
+|---|---|
+| ![Menu](Docs/menu.jpg) | ![Gold crab](Docs/gold.jpg) |
+| ![Do not hit the jellyfish](Docs/jelly.jpg) | ![Signing the label](Docs/sign.jpg) |
 
 ## Controls
 
