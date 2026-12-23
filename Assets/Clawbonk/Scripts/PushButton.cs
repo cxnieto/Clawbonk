@@ -7,6 +7,7 @@ public class PushButton : Button
     const float Travel = 10f;
 
     [System.NonSerialized] public Text label;
+    public RectTransform Cap => cap;
     RectTransform cap;
     Image socket;
     Vector2 rest;
@@ -71,5 +72,6 @@ public class PushButton : Button
         press = held ? 1f : Mathf.MoveTowards(press, 0f, Time.unscaledDeltaTime * 8f);
         cap.anchoredPosition = rest + Vector2.down * (press * Travel);
         socket.color = lit ? Color.white : Ui.Ink;
+        transform.localScale = Vector3.one * Mathf.MoveTowards(transform.localScale.x, lit ? 1.03f : 1f, Time.unscaledDeltaTime * 0.4f);
     }
 }

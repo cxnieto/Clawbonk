@@ -1,0 +1,5 @@
+{
+    "name": "Clawbonk.Game",
+    "references": ["Clawbonk.Core", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.UI"],
+    "autoReferenced": true
+}

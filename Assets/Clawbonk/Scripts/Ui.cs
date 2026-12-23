@@ -10,11 +10,11 @@ public class Ui
         Teal = Hex(0x18B4D0), TealDark = Hex(0x0B7C96), Cream = Hex(0xFFF6E0), CreamDark = Hex(0xDDCDA6), Grey = Hex(0x8C9BB0), GreyDark = Hex(0x5D6B82),
         Green = Hex(0x4CD164), Jelly = Hex(0xB58CFF);
 
-    public static readonly Vector2 TopLeft = new(0f, 1f), TopRight = new(1f, 1f), Top = new(0.5f, 1f), Middle = new(0.5f, 0.5f), BottomLeft = new(0f, 0f);
+    public static readonly Vector2 TopLeft = new(0f, 1f), TopRight = new(1f, 1f), Top = new(0.5f, 1f), Middle = new(0.5f, 0.5f), BottomLeft = new(0f, 0f), BottomRight = new(1f, 0f);
 
     public readonly RectTransform Root;
     readonly Font display, body;
-    readonly Sprite block, disc, bolt, arrow, logo;
+    readonly Sprite block, disc, bolt, arrow, logo, star;
 
     static Color Hex(int rgb) => new((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
 
@@ -29,6 +29,7 @@ public class Ui
         bolt = Load("bolt");
         arrow = Load("arrow");
         logo = Load("logo");
+        star = Load("star");
         var go = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
         var scaler = go.GetComponent<CanvasScaler>();
@@ -106,7 +107,7 @@ public class Ui
     public Text Label(Transform parent, string text, int size, Vector2 anchor, Vector2 at, Vector2 box, Color color, bool title = true, TextAnchor align = TextAnchor.MiddleCenter)
     {
         var label = Box(parent, "Label", anchor, at, box).gameObject.AddComponent<Text>();
-        label.text = text;
+        label.text = L.T(text);
         label.font = title ? display : body;
         label.fontSize = size;
         label.color = color;
@@ -130,21 +131,59 @@ public class Ui
         return label;
     }
 
-    public PushButton Button(Transform parent, string text, Vector2 at, Color face, Color side, UnityAction action, float width = 420f)
+    public PushButton Button(Transform parent, string text, Vector2 at, Color face, Color side, UnityAction action, float width = 420f, float height = 112f, int size = 48)
     {
-        var root = Box(parent, text, TopLeft, at, new Vector2(width, 112f));
-        var socket = Plastic(root, TopLeft, new Vector2(0f, 14f), new Vector2(width, 98f), Ink, 40f);
+        var button = Tile(parent, text, at, new Vector2(width, height), face, side, action);
+        button.label = Label(button.Cap, text, size, TopLeft, new Vector2(12f, height * 0.1f), button.Cap.sizeDelta - new Vector2(24f, 0f), Color.white);
+        Fit(button.label, size);
+        return button;
+    }
+
+    /// A button with nothing on it yet: whatever goes on the cap moves with it.
+    public PushButton Tile(Transform parent, string name, Vector2 at, Vector2 size, Color face, Color side, UnityAction action)
+    {
+        var root = Box(parent, name, TopLeft, at, size);
+        float round = Mathf.Min(40f, size.y * 0.36f);
+        var socket = Plastic(root, TopLeft, new Vector2(0f, 12f), size - new Vector2(0f, 12f), Ink, round);
         socket.raycastTarget = true;
-        Plastic(root, TopLeft, new Vector2(6f, 16f), new Vector2(width - 12f, 88f), side, 36f);
-        var cap = Box(root, "Cap", TopLeft, new Vector2(6f, 4f), new Vector2(width - 12f, 86f));
-        Plastic(cap, TopLeft, Vector2.zero, cap.sizeDelta, face, 36f).raycastTarget = true;
-        Gloss(cap, new Vector2(24f, 8f), new Vector2(width - 60f, 16f));
+        Plastic(root, TopLeft, new Vector2(6f, 16f), size - new Vector2(12f, 24f), side, round - 4f);
+        var cap = Box(root, "Cap", TopLeft, new Vector2(6f, 4f), size - new Vector2(12f, 26f));
+        Plastic(cap, TopLeft, Vector2.zero, cap.sizeDelta, face, round - 4f).raycastTarget = true;
+        Gloss(cap, new Vector2(24f, 7f), new Vector2(size.x - 60f, Mathf.Min(12f, size.y * 0.09f)), face == Cream ? 0.8f : 0.4f);
         var button = root.gameObject.AddComponent<PushButton>();
-        button.label = Label(cap, text, 48, TopLeft, new Vector2(0f, 15f), cap.sizeDelta, Color.white);
         button.Set(cap, socket);
         button.onClick.AddListener(Sfx.Click);
-        button.onClick.AddListener(action);
+        if (action != null) button.onClick.AddListener(action);
         return button;
+    }
+
+    public static void Fit(Text label, int size)
+    {
+        label.resizeTextForBestFit = true;
+        label.resizeTextMinSize = 14;
+        label.resizeTextMaxSize = size;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Truncate;
+    }
+
+    /// Several lines inside a box.
+    public Text Words(Transform parent, string text, int size, Vector2 at, Vector2 box, Color color, TextAnchor align = TextAnchor.UpperLeft, bool title = false)
+    {
+        var label = Label(parent, text, size, TopLeft, at, box, color, title, align);
+        Fit(label, size);
+        return label;
+    }
+
+    public Image Icon(Transform parent, string name, Vector2 anchor, Vector2 at, float size, bool dark = false)
+    {
+        var image = Picture(parent, Resources.Load<Sprite>("Icons/" + name), anchor, at, Vector2.one * size, dark ? Fade(Ink, 0.55f) : Color.white);
+        image.preserveAspect = true;
+        return image;
+    }
+
+    public void Stars(Transform parent, Vector2 anchor, Vector2 at, int lit, float size, int of = 3)
+    {
+        for (int i = 0; i < of; i++) Picture(parent, star, anchor, at + Vector2.right * ((anchor.x == 0.5f ? i - (of - 1) * 0.5f : i) * size * 1.05f), Vector2.one * size, i < lit ? Sun : Fade(Ink, 0.22f));
     }
 
     public Drum[] Counter(Transform parent, Vector2 at, int digits)
@@ -213,21 +252,21 @@ public class Ui
         return wheel;
     }
 
-    public Clock Clock(Transform parent)
+    public Dial Dial(Transform parent)
     {
         var root = Box(parent, "Clock", Top, new Vector2(0f, 12f), new Vector2(224f, 224f));
         Disc(root, TopLeft, Vector2.zero, root.sizeDelta, Ink);
         Disc(root, TopLeft, new Vector2(10f, 12f), new Vector2(204f, 204f), SunDark);
         Disc(root, TopLeft, new Vector2(10f, 8f), new Vector2(204f, 200f), Sun);
         Disc(root, TopLeft, new Vector2(28f, 24f), new Vector2(168f, 168f), CreamDark);
-        var clock = root.gameObject.AddComponent<Clock>();
-        clock.pie = Disc(root, TopLeft, new Vector2(28f, 24f), new Vector2(168f, 168f), Coral);
-        clock.pie.type = Image.Type.Filled;
-        clock.pie.fillMethod = Image.FillMethod.Radial360;
-        clock.pie.fillOrigin = (int)Image.Origin360.Top;
-        clock.pie.fillClockwise = false;
+        var dial = root.gameObject.AddComponent<Dial>();
+        dial.pie = Disc(root, TopLeft, new Vector2(28f, 24f), new Vector2(168f, 168f), Coral);
+        dial.pie.type = Image.Type.Filled;
+        dial.pie.fillMethod = Image.FillMethod.Radial360;
+        dial.pie.fillOrigin = (int)Image.Origin360.Top;
+        dial.pie.fillClockwise = false;
         Disc(root, TopLeft, new Vector2(46f, 42f), new Vector2(132f, 132f), Cream);
-        clock.label = Label(root, "60", 78, TopLeft, new Vector2(46f, 48f), new Vector2(132f, 132f), Ink);
-        return clock;
+        dial.label = Label(root, "", 78, TopLeft, new Vector2(46f, 48f), new Vector2(132f, 132f), Ink);
+        return dial;
     }
 }

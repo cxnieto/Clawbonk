@@ -11,6 +11,7 @@ public class BulbRing : MonoBehaviour
     int lit;
     float flash;
 
+    public int Count => bulbs.Length;
     public void Chase() => mode = Mode.Chase;
 
     public void Dark() => mode = Mode.Dark;
