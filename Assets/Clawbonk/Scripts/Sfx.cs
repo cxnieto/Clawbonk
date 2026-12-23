@@ -4,20 +4,7 @@ public static class Sfx
 {
     const int Rate = 44100;
     static AudioSource source, music;
-    static AudioClip bonk, squish, swish, tap, zap, gold, shell, pop, tick, beep, go, whistle, click, powerDown;
-    static float volume = 1f;
-
-    public static float Volume
-    {
-        get => volume;
-        set
-        {
-            volume = Mathf.Clamp01(value);
-            AudioListener.volume = volume;
-            PlayerPrefs.SetFloat("Clawbonk.Volume", volume);
-        }
-    }
-
+    static AudioClip bonk, squish, swish, tap, zap, gold, shell, pop, tick, beep, go, whistle, click, powerDown, roar, power, fanfare, clank, cash;
     static float Tone(float t, float f) => Mathf.Sin(t * Mathf.PI * 2f * f);
 
     static void Ensure()
@@ -30,10 +17,8 @@ public static class Sfx
         music = holder.AddComponent<AudioSource>();
         music.playOnAwake = false;
         music.loop = true;
-        music.volume = 0.55f;
-        music.clip = MusicBox();
-        volume = PlayerPrefs.GetFloat("Clawbonk.Volume", 0.8f);
-        AudioListener.volume = volume;
+        source.volume = Save.Sound;
+        music.volume = Save.Music * 0.7f;
         var rng = new System.Random(7);
         float Noise() => (float)rng.NextDouble() * 2f - 1f;
 
@@ -54,56 +39,40 @@ public static class Sfx
         beep = Make(0.2f, (t, k) => Tone(t, 587.3f) * (1f - k) * 0.25f);
         go = Make(0.5f, (t, k) => (Tone(t, 1174.7f) + 0.4f * Tone(t, 880f)) * (1f - k) * 0.22f);
         whistle = Make(0.9f, (t, k) => Tone(t, 2300f + 120f * Tone(t, 28f)) * Mathf.Min(1f, k * 20f) * (1f - k) * 0.18f);
+        roar = Make(0.9f, (t, k) => (Mathf.Sign(Tone(t, Mathf.Lerp(150f, 62f, k) + 14f * Tone(t, 31f))) * 0.5f + Noise() * 0.35f) * Mathf.Min(1f, k * 12f) * (1f - k) * 0.3f);
+        power = Make(0.55f, (t, k) => (Tone(t, Mathf.Lerp(520f, 1560f, k * k)) + 0.4f * Tone(t, Mathf.Lerp(780f, 2340f, k * k))) * (1f - k) * 0.2f);
+        clank = Make(0.32f, (t, k) => (Tone(t, 740f) + Tone(t, 1187f) * 0.7f + Tone(t, 1931f) * 0.5f) * Mathf.Exp(-k * 9f) * 0.2f);
+        fanfare = Make(1.5f, (t, k) =>
+        {
+            float f = k < 0.14f ? 523.3f : k < 0.28f ? 659.3f : k < 0.42f ? 784f : 1046.5f;
+            return (Tone(t, f) + 0.5f * Tone(t, f * 1.5f) + 0.3f * Mathf.Sign(Tone(t, f * 0.5f))) * (k < 0.42f ? 1f : 1f - (k - 0.42f) / 0.58f) * 0.18f;
+        });
+        cash = Make(0.4f, (t, k) => (Tone(t, k < 0.25f ? 1318f : 1760f) + 0.4f * Tone(t, 3520f)) * Mathf.Exp(-k * 5f) * 0.2f);
         click = Make(0.05f, (t, k) => Tone(t, 1400f) * (1f - k) * 0.15f);
     }
 
-    static AudioClip MusicBox()
-    {
-        const int rate = 22050;
-        const float beat = 60f / 132f;
-        int[] roots = { 48, 45, 41, 43, 48, 40, 41, 43 };
-        int[][] chords = { new[] { 60, 64, 67 }, new[] { 57, 60, 64 }, new[] { 57, 60, 65 }, new[] { 59, 62, 67 }, new[] { 60, 64, 67 }, new[] { 59, 64, 67 }, new[] { 57, 60, 65 }, new[] { 59, 62, 67 } };
-        int[] tune =
-        {
-            76, 0, 79, 76, 72, 0, 74, 0, 72, 0, 69, 72, 76, 0, 0, 0, 77, 0, 76, 74, 72, 0, 69, 0, 71, 74, 79, 0, 74, 0, 0, 0,
-            76, 0, 79, 84, 83, 0, 79, 0, 76, 0, 71, 76, 79, 0, 0, 0, 77, 76, 74, 72, 69, 0, 72, 0, 74, 0, 71, 0, 67, 0, 0, 0
-        };
-        int length = Mathf.RoundToInt(roots.Length * 4 * beat * rate);
-        var data = new float[length];
-        void Note(float at, int key, float seconds, float gain, float shine)
-        {
-            float f = 440f * Mathf.Pow(2f, (key - 69) / 12f);
-            int start = Mathf.RoundToInt(at * rate), n = Mathf.RoundToInt(seconds * rate);
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)rate, k = i / (float)n;
-                data[(start + i) % length] += (Tone(t, f) + Tone(t, f * 4f) * shine * Mathf.Exp(-t * 14f)) * Mathf.Min(1f, t * 400f) * Mathf.Exp(-t * 4.5f) * (1f - k) * gain;
-            }
-        }
-        for (int bar = 0; bar < roots.Length; bar++)
-        {
-            float start = bar * 4 * beat;
-            Note(start, roots[bar], 0.6f, 0.16f, 0f);
-            Note(start + beat * 2f, roots[bar] + 7, 0.5f, 0.12f, 0f);
-            for (int i = 0; i < 4; i++)
-                Note(start + beat * (i + 0.5f), chords[bar][i % 3], 0.35f, 0.045f, 0.3f);
-            for (int i = 0; i < 8; i++)
-                if (tune[bar * 8 + i] > 0) Note(start + beat * i * 0.5f, tune[bar * 8 + i], 0.9f, 0.1f, 0.45f);
-        }
-        var clip = AudioClip.Create("music box", length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
+    static AudioClip song;
 
-    public static void Music(float pitch)
+    /// A null clip is silence.
+    public static void Song(AudioClip clip, float pitch = 1f)
     {
         Ensure();
-        if (pitch <= 0f) music.Stop();
-        else
-        {
-            music.pitch = pitch;
-            if (!music.isPlaying) music.Play();
-        }
+        music.pitch = pitch;
+        if (song == clip && music.isPlaying) return;
+        song = clip;
+        if (!clip) { music.Stop(); return; }
+        music.clip = clip;
+        music.time = 0f;
+        music.Play();
+    }
+
+    public static void Hold(bool on) { if (on) music.Pause(); else music.UnPause(); }
+
+    public static void Levels()
+    {
+        Ensure();
+        source.volume = Save.Sound;
+        music.volume = Save.Music * 0.7f;
     }
 
     static AudioClip Make(float seconds, System.Func<float, float, float> f)
@@ -137,4 +106,9 @@ public static class Sfx
     public static void Go() { Ensure(); Play(go); }
     public static void Whistle() { Ensure(); Play(whistle); }
     public static void Click() { Ensure(); Play(click); }
+    public static void Roar() { Ensure(); Play(roar, 0.08f); }
+    public static void Power() { Ensure(); Play(power); }
+    public static void Fanfare() { Ensure(); Play(fanfare); }
+    public static void Clank() { Ensure(); Play(clank, 0.05f); }
+    public static void Cash() { Ensure(); Play(cash); }
 }
