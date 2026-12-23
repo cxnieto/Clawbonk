@@ -1,4 +1,5 @@
 using System.Linq;
+using Bonk.Core;
 using NUnit.Framework;
 
 public class HighScoresTests

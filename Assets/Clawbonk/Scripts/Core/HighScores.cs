@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 
+namespace Bonk.Core
+{
+
 public class HighScores
 {
     public const int Size = 7;
@@ -52,4 +55,5 @@ public class HighScores
         }
         return table;
     }
+}
 }

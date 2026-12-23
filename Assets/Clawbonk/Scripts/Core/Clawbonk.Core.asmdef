@@ -1,5 +1,4 @@
 {
     "name": "Clawbonk.Core",
-    "references": [],
-    "autoReferenced": true
+    "noEngineReferences": true
 }
