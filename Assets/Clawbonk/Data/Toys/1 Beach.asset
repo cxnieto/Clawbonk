@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba8471a869407704d997b6591a3741e1, type: 3}
+  m_Name: 1 Beach
+  m_EditorClassIdentifier: Clawbonk.Game::ToyCard
+  scene: Beach
+  title: Beach
+  text: Crabs, a shy hermit and a jellyfish nobody asked for.
+  names:
+  - Crab
+  - Golden crab
+  - Hermit crab
+  - Jellyfish
+  models:
+  - Crab
+  - Gold
+  - Hermit
+  - Jelly
+  rounds:
+  - Low tide
+  - Shell game
+  - Sting
+  - High tide
+  goals: bc020000dc050000340800008a020000780500003a070000260200007e0400003a070000b60300006c0700001c0c0000dc0500005a0a0000e40c0000
+  backdrop: {r: 0.101960786, g: 0.6, b: 0.72156864, a: 1}
+  sun: {r: 1, g: 0.95, b: 0.87, a: 1}
+  sky: {r: 0.62, g: 0.7, b: 0.8, a: 1}
+  equator: {r: 0.5, g: 0.56, b: 0.6, a: 1}
+  ground: {r: 0.26, g: 0.42, b: 0.48, a: 1}
+  song: {fileID: 8300000, guid: 992bd87f427f1bd4c822fd81d04f483e, type: 3}

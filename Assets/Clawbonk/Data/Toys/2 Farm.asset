@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba8471a869407704d997b6591a3741e1, type: 3}
+  m_Name: 2 Farm
+  m_EditorClassIdentifier: Clawbonk.Game::ToyCard
+  scene: Farm
+  title: Farm
+  text: Moles dig. The one that gets away comes up somewhere else.
+  names:
+  - Mole
+  - Golden chick
+  - Bucket pig
+  - Skunk
+  models:
+  - Mole
+  - Chick
+  - Pig
+  - Skunk
+  rounds:
+  - Seed time
+  - Tunnels
+  - Bad smell
+  - Harvest
+  goals: 58020000140500006c0700005802000084030000a406000020030000aa05000066080000ee020000720600002e0900000e0600000a0f00001e140000
+  backdrop: {r: 0.41960785, g: 0.6901961, b: 0.2901961, a: 1}
+  sun: {r: 1, g: 0.94, b: 0.8, a: 1}
+  sky: {r: 0.66, g: 0.74, b: 0.78, a: 1}
+  equator: {r: 0.54, g: 0.58, b: 0.5, a: 1}
+  ground: {r: 0.34, g: 0.44, b: 0.24, a: 1}
+  song: {fileID: 8300000, guid: 95d5a88bf21ef954497656ff88b7c8f3, type: 3}

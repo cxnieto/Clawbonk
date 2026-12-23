@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24d6f7120302c294a9d3973edda8159e, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier: Clawbonk.Game::Catalog
+  toys:
+  - {fileID: 11400000, guid: 0ca14b69903aab048833caf23d39b533, type: 2}
+  - {fileID: 11400000, guid: 70fa09ec3d3173c409016e73b611a5aa, type: 2}
+  - {fileID: 11400000, guid: 50fc7e8db7627f0448a347d6cc658f1a, type: 2}
+  - {fileID: 11400000, guid: 2944b7541f6cba6449751d9dbb33b144, type: 2}
+  - {fileID: 11400000, guid: 57be00559c9494c4794ac2f0fdec5108, type: 2}
+  - {fileID: 11400000, guid: 35089572db413d14b8edb8721cc256da, type: 2}
+  mallets:
+  - {fileID: 11400000, guid: 17df238a6c6744c45ae1572285b90fba, type: 2}
+  - {fileID: 11400000, guid: 3422f3d6a5e10d745951c13d304e16d6, type: 2}
+  - {fileID: 11400000, guid: 98761b8c8e663f94597b510d1abcf5a9, type: 2}
+  - {fileID: 11400000, guid: ba876d30e93ae664d9fab15c1ff81d3b, type: 2}
+  - {fileID: 11400000, guid: 3f4d14a593204b1468b28df05dbf179a, type: 2}
+  - {fileID: 11400000, guid: 55b2ff18114fbf74382099fb2edf260d, type: 2}
+  - {fileID: 11400000, guid: 801ddb65a34b5574d80dddf9b6983542, type: 2}
+  - {fileID: 11400000, guid: fffe59dd5854e914fa1939ed116f3d74, type: 2}
+  menuSong: {fileID: 8300000, guid: 1407887ad007ddb4086d80e5554bba3a, type: 3}
+  bossSong: {fileID: 8300000, guid: d542b90578dc2a841b793ea09bd92b9e, type: 3}

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba8471a869407704d997b6591a3741e1, type: 3}
+  m_Name: 6 Ghosts
+  m_EditorClassIdentifier: Clawbonk.Game::ToyCard
+  scene: Ghost
+  title: Ghosts
+  text: They hide when the mallet comes close. Wait for them.
+  names:
+  - Ghost
+  - Pumpkin
+  - Mummy
+  - Cauldron
+  models:
+  - Ghost
+  - Pumpkin
+  - Mummy
+  - Cauldron
+  rounds:
+  - Lights out
+  - Peekaboo
+  - Bubble
+  - Midnight
+  goals: 4c040000220b000030110000bc02000066080000681000008403000098080000b20c00001a040000c4090000d20f0000520300007805000040060000
+  backdrop: {r: 0.23137255, g: 0.16470589, b: 0.36078432, a: 1}
+  sun: {r: 0.94, g: 0.88, b: 1, a: 1}
+  sky: {r: 0.6, g: 0.54, b: 0.78, a: 1}
+  equator: {r: 0.48, g: 0.4, b: 0.6, a: 1}
+  ground: {r: 0.3, g: 0.22, b: 0.42, a: 1}
+  song: {fileID: 8300000, guid: 6f6dd03d6e63fea4383e55deb2deafb3, type: 3}

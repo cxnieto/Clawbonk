@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba8471a869407704d997b6591a3741e1, type: 3}
+  m_Name: 5 Dinosaurs
+  m_EditorClassIdentifier: Clawbonk.Game::ToyCard
+  scene: Dino
+  title: Dinosaurs
+  text: Raptors hop to the hole next door.
+  names:
+  - Raptor
+  - Golden egg
+  - Triceratops
+  - Cactus
+  models:
+  - Raptor
+  - Egg
+  - Trike
+  - Cactus
+  rounds:
+  - Footprints
+  - Hopscotch
+  - Spikes
+  - Stampede
+  goals: 840300006c0700005a0a000020030000dc050000d0070000e8030000fc080000a60e000020030000f60900007c150000ee0200000e06000002080000
+  backdrop: {r: 0.8509804, g: 0.5411765, b: 0.2901961, a: 1}
+  sun: {r: 1, g: 0.92, b: 0.78, a: 1}
+  sky: {r: 0.74, g: 0.68, b: 0.64, a: 1}
+  equator: {r: 0.6, g: 0.52, b: 0.46, a: 1}
+  ground: {r: 0.46, g: 0.34, b: 0.24, a: 1}
+  song: {fileID: 8300000, guid: 3e7cd92e2c328b34db33649550cc141c, type: 3}

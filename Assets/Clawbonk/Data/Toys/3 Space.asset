@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba8471a869407704d997b6591a3741e1, type: 3}
+  m_Name: 3 Space
+  m_EditorClassIdentifier: Clawbonk.Game::ToyCard
+  scene: Space
+  title: Space
+  text: Aliens never travel alone.
+  names:
+  - Alien
+  - Comet
+  - Robot
+  - Mine
+  models:
+  - Alien
+  - Comet
+  - Robot
+  - Mine
+  rounds:
+  - First contact
+  - Two by two
+  - Minefield
+  - Rush orbit
+  goals: 8a020000dc050000be0a00005203000008070000e40c0000520300006c0700004e0c000052030000a4060000600900004c040000020800002e090000
+  backdrop: {r: 0.16470589, g: 0.14509805, b: 0.3764706, a: 1}
+  sun: {r: 0.88, g: 0.9, b: 1, a: 1}
+  sky: {r: 0.56, g: 0.56, b: 0.86, a: 1}
+  equator: {r: 0.44, g: 0.42, b: 0.68, a: 1}
+  ground: {r: 0.28, g: 0.24, b: 0.5, a: 1}
+  song: {fileID: 8300000, guid: 2fd5361c79956ad4f90498d090ae81a5, type: 3}
