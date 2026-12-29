@@ -14,7 +14,7 @@ public class Hammer : MonoBehaviour
     static readonly Rect field = new(-3.6f, -3.1f, 7.2f, 6.2f);
     Vector3 target, cursor;
     GameObject head;
-    float swing = -1f, squash, wide = 1f;
+    float swing = -1f, squash, wide = 1f, tilt;
     bool sent;
     Camera cam;
 
@@ -33,23 +33,26 @@ public class Hammer : MonoBehaviour
     void Update()
     {
         if (Active) Read();
+        tilt = Mathf.Lerp(tilt, Mathf.Clamp((target.x - transform.position.x) * -26f, -24f, 24f), 1f - Mathf.Exp(-Time.deltaTime * 14f));
         transform.position = Vector3.Lerp(transform.position, target, 1f - Mathf.Exp(-Time.deltaTime * 28f));
         float raised = Rest;
         if (swing >= 0f)
         {
             swing += Time.deltaTime;
             const float down = 0.07f, back = 0.16f;
-            if (swing < down) raised = Mathf.Lerp(Rest, 8f, swing / down);
+            // it falls faster and faster, and on the way back it goes a little too far
+            if (swing < down) raised = Mathf.Lerp(Rest, 8f, swing / down * (swing / down));
             else
             {
                 if (!sent) { sent = true; squash = 1f; Impact?.Invoke(target); }
-                raised = Mathf.Lerp(8f, Rest, (swing - down) / back);
+                float k = Mathf.Min(1f, (swing - down) / back) - 1f;
+                raised = Mathf.LerpUnclamped(8f, Rest, 1f + 2.7f * k * k * k + 1.7f * k * k);
                 if (swing >= down + back) swing = -1f;
             }
         }
         squash = Mathf.MoveTowards(squash, 0f, Time.deltaTime * 6f);
         float size = Mathf.Lerp(pivot.localScale.z, wide, Time.deltaTime * 10f);
-        pivot.localRotation = Quaternion.Euler(raised, 0f, 0f);
+        pivot.localRotation = Quaternion.Euler(raised, 0f, tilt);
         pivot.localScale = new Vector3(size * (1f + squash * 0.2f), size * (1f - squash * 0.3f), size);
         aim.position = new Vector3(target.x, aim.position.y, target.z);
         aim.localScale = Vector3.one * (1.5f * wide - squash * 0.5f);

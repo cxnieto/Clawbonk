@@ -2,6 +2,8 @@
 
 A whack-a-critter toy that runs on batteries. Six toys, thirty rounds, and something too big for its hole at the end of each toy.
 
+[**Download for Windows**](https://github.com/cxnieto/Clawbonk/releases/latest): unzip it and open the game, there is nothing to install.
+
 ![Space](Docs/space.jpg)
 
 The idea comes from a VR whack-a-mole I made with three classmates. The lives and the score board with names are from that one. The code and the art here are new.

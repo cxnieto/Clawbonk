@@ -11,8 +11,7 @@ public class HoleView : MonoBehaviour
     [SerializeField] Renderer ringFace;
 
     int shown = -1;
-    float squash, wobble, phase, flight = -1f;
-    bool scared;
+    float squash, wobble, phase, flight = -1f, before = HiddenY, stretch, fear, lean;
     Vector3 shellHome;
     MaterialPropertyBlock tint;
 
@@ -39,7 +38,7 @@ public class HoleView : MonoBehaviour
     public void Wobble() => wobble = 1f;
     public void Shed() { wobble = 1f; if (shown == 2) flight = 0f; }
 
-    public void Follow(Hole h, float now)
+    public void Follow(Hole h, float now, Vector3 hammer)
     {
         if (!h.Busy) { if (shown >= 0) Clear(); return; }
         int look = Look(h);
@@ -51,7 +50,8 @@ public class HoleView : MonoBehaviour
             shell.SetLocalPositionAndRotation(shellHome, Quaternion.identity);
             shell.localScale = Vector3.one;
             flight = -1f;
-            squash = wobble = 0f;
+            squash = wobble = stretch = fear = lean = 0f;
+            before = HiddenY;
             rig.gameObject.SetActive(true);
         }
         float open = h.Height, y = Mathf.Lerp(HiddenY, 0f, open);
@@ -62,10 +62,20 @@ public class HoleView : MonoBehaviour
         float yaw = h.power != Power.None ? Mathf.Sin(Time.time * 4f) * 40f : Mathf.Sin((Time.time + phase) * 2.3f) * 12f, size = h.part == 3 ? 0.86f : 1f;
         squash = Mathf.MoveTowards(squash, 0f, Time.deltaTime * 5f);
         wobble = Mathf.MoveTowards(wobble, 0f, Time.deltaTime * 3f);
-        float width = (Mathf.Lerp(0.62f, 1f, open) + squash * 0.35f) * size;
-        rig.localScale = new Vector3(width, (1f - squash * 0.55f) * size, width);
+        // long while it moves fast, flat when it stops, and it bounces back after a bonk
+        float dt = Mathf.Max(0.001f, Time.deltaTime), bounce = squash * Mathf.Cos((1f - squash) * Mathf.PI * 1.5f);
+        stretch = Mathf.Lerp(stretch, Mathf.Clamp((y - before) / dt * 0.02f, -0.22f, 0.3f), 1f - Mathf.Exp(-dt * 24f));
+        before = y;
+        // it sees the hammer coming: it leans away, shrinks and shivers
+        var away = transform.position - hammer;
+        away.y = 0f;
+        float near = h.life == Life.Up && h.power == Power.None ? Mathf.Clamp01(1.4f - away.magnitude / 2f) : 0f;
+        fear = Mathf.Lerp(fear, near, 1f - Mathf.Exp(-dt * 12f));
+        lean = Mathf.Lerp(lean, Mathf.Clamp(-away.x, -1f, 1f) * near * 11f, 1f - Mathf.Exp(-dt * 12f));
+        float width = (Mathf.Lerp(0.62f, 1f, open) + bounce * 0.35f - stretch * 0.45f + fear * 0.05f) * size;
+        rig.localScale = new Vector3(width, (1f - bounce * 0.55f + stretch - fear * 0.09f) * size, width);
         rig.localPosition = new Vector3(0f, shown == 4 ? y * 1.5f : y, 0f);
-        rig.localRotation = Quaternion.Euler(0f, yaw, Mathf.Sin(Time.time * 40f) * wobble * 14f);
+        rig.localRotation = Quaternion.Euler(0f, yaw, Mathf.Sin(Time.time * 40f) * (wobble * 14f + fear * 1.6f) + lean);
         Fly();
         bool timed = h.due > 0f && h.Hittable;
         if (ring.gameObject.activeSelf != timed) ring.gameObject.SetActive(timed);

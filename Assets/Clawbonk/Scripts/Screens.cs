@@ -374,6 +374,10 @@ public class Screens
             ui.Plastic(bar, Ui.TopLeft, new Vector2(7f, 7f), new Vector2(746f, 32f), Ui.GreyDark, 14f);
             bossBar = ui.Plastic(bar, Ui.TopLeft, new Vector2(7f, 7f), new Vector2(746f, 32f), Ui.Coral, 14f);
             ui.Icon(bar, Catalog.BossIcons[game.Plan.boss], Ui.TopLeft, new Vector2(-104f, -38f), 120f);
+            var name = ui.Outlined(bar, L.T(Bosses.All[game.Plan.boss].name), 28, Ui.Middle, Vector2.zero, Color.white);
+            name.alignment = TextAnchor.MiddleCenter;
+            // the boss is named on its own bar, so the corner does not say it again
+            if (game.Plan.mode == Mode.Campaign) tag.text = "";
         }
         else if (game.Plan.mode == Mode.Campaign)
         {

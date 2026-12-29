@@ -213,7 +213,7 @@ public class Game : MonoBehaviour
 
     void Draw()
     {
-        for (int i = 0; i < 9; i++) Toybox.Here.Holes[i].Follow(Round.holes[i], Round.elapsed);
+        for (int i = 0; i < 9; i++) Toybox.Here.Holes[i].Follow(Round.holes[i], Round.elapsed, hammer.Point);
     }
 
     void Strike(Vector3 at)
@@ -315,7 +315,7 @@ public class Game : MonoBehaviour
         show.Tick(Time.deltaTime * 0.8f);
         show.batteries = 3;
         show.news.Clear();
-        for (int i = 0; i < 9; i++) Toybox.Here.Holes[i].Follow(show.holes[i], show.elapsed);
+        for (int i = 0; i < 9; i++) Toybox.Here.Holes[i].Follow(show.holes[i], show.elapsed, Vector3.one * 99f);
         if ((idle += Time.deltaTime) < 1.1f) return;
         idle = 0f;
         for (int i = 0; i < 9; i++) if (show.holes[i].life == Life.Up && show.holes[i].role != Role.Bad) { Toybox.Here.Holes[i].Bonked(); var (x, z) = Round.At(i); show.Strike(x, z); break; }
