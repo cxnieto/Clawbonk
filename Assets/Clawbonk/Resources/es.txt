@@ -235,3 +235,5 @@ Twice the power-ups = El doble de poderes
 Twice the golden ones = El doble de dorados
 The multiplier goes up a bonk sooner = El multiplicador sube un golpe antes
 One more battery = Una batería más
+Vertical sync = Sincronización vertical
+Vibration = Vibración

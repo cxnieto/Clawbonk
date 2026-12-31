@@ -4,18 +4,20 @@ using UnityEngine;
 public class Hammer : MonoBehaviour
 {
     const float Rest = -74f;
+    public const float Down = 0.07f;
 
     [SerializeField] Transform pivot, aim;
 
     public Action<Vector3> Impact { get; set; }
-    public bool Active { get; set; }
+    public bool Active { get => active; set { active = value; since = Time.frameCount; } }
     public Vector3 Point => target;
 
     static readonly Rect field = new(-3.6f, -3.1f, 7.2f, 6.2f);
     Vector3 target, cursor;
     GameObject head;
     float swing = -1f, squash, wide = 1f, tilt;
-    bool sent;
+    bool sent, active, again;
+    int since;
     Camera cam;
 
     void Awake() => cam = Camera.main;
@@ -32,14 +34,15 @@ public class Hammer : MonoBehaviour
 
     void Update()
     {
-        if (Active) Read();
+        // the press that closed the menu is not a bonk
+        if (Active && Time.frameCount > since + 1) Read();
         tilt = Mathf.Lerp(tilt, Mathf.Clamp((target.x - transform.position.x) * -26f, -24f, 24f), 1f - Mathf.Exp(-Time.deltaTime * 14f));
         transform.position = Vector3.Lerp(transform.position, target, 1f - Mathf.Exp(-Time.deltaTime * 28f));
         float raised = Rest;
         if (swing >= 0f)
         {
             swing += Time.deltaTime;
-            const float down = 0.07f, back = 0.16f;
+            const float down = Down, back = 0.16f;
             // it falls faster and faster, and on the way back it goes a little too far
             if (swing < down) raised = Mathf.Lerp(Rest, 8f, swing / down * (swing / down));
             else
@@ -50,6 +53,7 @@ public class Hammer : MonoBehaviour
                 if (swing >= down + back) swing = -1f;
             }
         }
+        if (again && !Busy) { again = false; if (Active) Swing(); }
         squash = Mathf.MoveTowards(squash, 0f, Time.deltaTime * 6f);
         float size = Mathf.Lerp(pivot.localScale.z, wide, Time.deltaTime * 10f);
         pivot.localRotation = Quaternion.Euler(raised, 0f, tilt);
@@ -79,9 +83,12 @@ public class Hammer : MonoBehaviour
 
     public void Go(Vector3 at) { cursor = target = at; transform.position = at; Swing(); }
 
+    /// A press while the mallet is on the board is kept for when it lifts.
+    bool Busy => swing is >= 0f and <= 0.12f;
+
     void Swing()
     {
-        if (swing is >= 0f and <= 0.12f) return;
+        if (Busy) { again = sent; return; }
         swing = 0f;
         sent = false;
         Sfx.Swish();

@@ -79,6 +79,18 @@ public class RoundTests
     }
 
     [Test]
+    public void APressOnTheBeatIsPerfect()
+    {
+        var plan = Plan.Rhythm(0);
+        var r = new Round(plan, Mallet.Classic) { lag = 0.07f };
+        var note = Beat.Chart(0)[0];
+        while (r.elapsed < note.at + r.lag) r.Tick(1f / 240f);
+        var (x, z) = Round.At(note.hole);
+        r.Strike(x, z);
+        Assert.AreEqual(1, r.perfect);
+    }
+
+    [Test]
     public void AStarOpensTheNextRound()
     {
         var p = new Profile();

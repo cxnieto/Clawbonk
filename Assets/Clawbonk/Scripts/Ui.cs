@@ -186,6 +186,8 @@ public class Ui
         for (int i = 0; i < of; i++) Picture(parent, star, anchor, at + Vector2.right * ((anchor.x == 0.5f ? i - (of - 1) * 0.5f : i) * size * 1.05f), Vector2.one * size, i < lit ? Sun : Fade(Ink, 0.22f));
     }
 
+    public Image Star(Transform parent, Vector2 at, float size) => Picture(parent, star, Top, at, Vector2.one * size, Sun);
+
     public Drum[] Counter(Transform parent, Vector2 at, int digits)
     {
         var drums = new Drum[digits];

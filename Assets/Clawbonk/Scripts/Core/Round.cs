@@ -41,6 +41,8 @@ namespace Bonk.Core
 
         public int score, streak, bestStreak, hits, landed, swings, batteries, most, level = 1, zaps, slips, powers, perfect, good, toughs, golds;
         public float clock, elapsed;
+        /// Seconds the mallet takes to come down. On the beat it counts when it was sent, not when it lands.
+        public float lag;
         public bool over, dead, forgiven;
 
         // the boss
@@ -275,7 +277,7 @@ namespace Bonk.Core
             int worth = Worth[(int)h.role];
             if (plan.mode == Mode.Rhythm)
             {
-                float off = Math.Abs(elapsed - h.due);
+                float off = Math.Abs(elapsed - lag - h.due);
                 if (off <= Beat.Perfect) { perfect++; worth *= 2; Tell(What.Perfect, i); }
                 else if (off <= Beat.Good) { good++; Tell(What.Good, i); }
                 else { worth /= 2; }

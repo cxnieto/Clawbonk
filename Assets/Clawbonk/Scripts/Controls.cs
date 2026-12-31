@@ -3,6 +3,32 @@ using UnityEngine.InputSystem;
 
 public static class Controls
 {
+    static bool had;
+    static float until;
+
+    /// True on the frame a gamepad goes away.
+    public static bool Unplugged()
+    {
+        bool here = Gamepad.current != null, gone = had && !here;
+        had = here;
+        return gone;
+    }
+
+    public static void Rumble(float low, float high, float seconds)
+    {
+        if (!Save.Vibration || Gamepad.current is not { } g) return;
+        g.SetMotorSpeeds(low, high);
+        until = Time.unscaledTime + seconds;
+    }
+
+    /// Each frame: a motor nobody stops goes on forever.
+    public static void Calm(bool now = false)
+    {
+        if (until <= 0f || !now && Time.unscaledTime < until) return;
+        until = 0f;
+        Gamepad.current?.SetMotorSpeeds(0f, 0f);
+    }
+
     static readonly Key[] holes = { Key.Z, Key.X, Key.C, Key.A, Key.S, Key.D, Key.Q, Key.W, Key.E }, pad = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
 
     /// Keyboard rows as the board: QWE on top and ZXC below, or the number pad.

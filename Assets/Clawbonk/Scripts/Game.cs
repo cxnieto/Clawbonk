@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// Loads a toy, runs a round on it and tells the screens what happened.
 public class Game : MonoBehaviour
 {
-    enum State { Loading, Menu, Countdown, Playing, Ending, Paused, Results }
+    enum State { Loading, Menu, Countdown, Playing, Ending, Paused, Results, Return }
 
     class Popup { public Text label; public Vector3 world; public float age; }
 
@@ -31,13 +31,15 @@ public class Game : MonoBehaviour
     Camera cam;
     Vector3 home;
     readonly List<Popup> popups = new();
-    float countdown, ending, shake, idle, speed = 1f;
+    float countdown, ending, shake, idle, ready, stop, slow;
+    bool spanish;
     int lastCount;
     Round show;
 
     void Awake()
     {
         Time.timeScale = 1f;
+        Save.Pace();
         cam = Camera.main;
         home = rig.position;
         Sfx.Init();
@@ -70,6 +72,7 @@ public class Game : MonoBehaviour
     public void Menu()
     {
         Time.timeScale = 1f;
+        stop = 0f;
         Clear();
         Round = null;
         state = State.Menu;
@@ -103,12 +106,15 @@ public class Game : MonoBehaviour
 
     void Begin(Plan plan)
     {
+        if (state == State.Loading) return;
         Plan = plan;
         Time.timeScale = 1f;
+        stop = 0f;
+        Sfx.Song(null);
         StartCoroutine(Enter(plan.toy, () =>
         {
             Clear();
-            Round = new Round(plan, (Mallet)Save.Me.mallet);
+            Round = new Round(plan, (Mallet)Save.Me.mallet) { lag = plan.mode == Mode.Rhythm ? Hammer.Down : 0f };
             hammer.Wear(catalog.mallets[Save.Me.mallet].prefab);
             hammer.Wide(false);
             countdown = 3f;
@@ -125,20 +131,57 @@ public class Game : MonoBehaviour
     {
         state = State.Paused;
         Time.timeScale = 0f;
+        stop = 0f;
         Sfx.Hold(true);
+        Controls.Calm(true);
         Hands(false);
         hammer.gameObject.SetActive(true);
+        spanish = L.Spanish;
         ui.Pause();
     }
 
+    /// Back to the toy: with the round running there is a short count to put the mallet in place.
     public void Resume()
+    {
+        if (spanish != L.Spanish) ui.Play();
+        ui.Resume();
+        Hands(true);
+        if (countdown > 0f) { Free(); state = State.Countdown; return; }
+        state = State.Return;
+        hammer.Active = false;
+        ready = 1.5f;
+        lastCount = 4;
+    }
+
+    void Free()
     {
         Time.timeScale = 1f;
         Sfx.Hold(false);
-        state = countdown > 0f ? State.Countdown : State.Playing;
-        Hands(true);
-        ui.Resume();
     }
+
+    void Ready()
+    {
+        ready -= Time.unscaledDeltaTime;
+        int now = Mathf.CeilToInt(ready * 2f);
+        if (now != lastCount && now > 0) { ui.Count(now.ToString()); Sfx.Beep(); }
+        lastCount = now;
+        if (ready > 0f) return;
+        ui.Count("");
+        Free();
+        hammer.Active = true;
+        state = State.Playing;
+    }
+
+    /// The board holds its breath on a heavy hit. Never on the beat, which does not wait.
+    void Hold(float seconds, float at)
+    {
+        if (Plan.mode == Mode.Rhythm) return;
+        stop = seconds;
+        slow = at;
+    }
+
+    void OnApplicationFocus(bool on) { if (!on && state is State.Countdown or State.Playing or State.Return) Pause(); }
+    void OnDisable() => Controls.Calm(true);
 
     public void Quit()
     {
@@ -153,6 +196,13 @@ public class Game : MonoBehaviour
 
     void Update()
     {
+        Controls.Calm();
+        if (Controls.Unplugged() && state is State.Countdown or State.Playing or State.Return) Pause();
+        if (state is State.Playing or State.Ending)
+        {
+            stop -= Time.unscaledDeltaTime;
+            Time.timeScale = stop > 0f ? slow : 1f;
+        }
         switch (state)
         {
             case State.Menu:
@@ -172,7 +222,14 @@ public class Game : MonoBehaviour
                 if ((ending -= Time.deltaTime) <= 0f) Results();
                 break;
             case State.Paused:
-                if (Controls.Pause) Resume();
+                if (Controls.Pause || Controls.Back) ui.Back();
+                break;
+            case State.Return:
+                Ready();
+                if (state == State.Return && Controls.Pause) Pause();
+                break;
+            case State.Results:
+                if (Controls.Back) ui.Back();
                 break;
         }
         Float();
@@ -201,14 +258,21 @@ public class Game : MonoBehaviour
         if (Bot) Think();
 #endif
         Round.Hover(hammer.Point.x, hammer.Point.z);
-        Round.Tick(Time.deltaTime);
+        Round.Tick(Plan.mode == Mode.Rhythm ? Beaten(Time.deltaTime) : Time.deltaTime);
         if (Round.elapsed > 0.7f) ui.Count("");
         bool hurry = Plan.seconds > 0f && Plan.mode != Mode.Rhythm && Round.clock <= 10f;
-        speed = Plan.mode == Mode.Endless ? 1f + Mathf.Min(0.2f, Round.level * 0.015f) : hurry ? 1.14f : 1f;
+        float speed = Plan.mode == Mode.Endless ? 1f + Mathf.Min(0.2f, Round.level * 0.015f) : hurry ? 1.14f : 1f;
         Sfx.Song(Round.Boss ? catalog.bossSong : catalog.toys[Plan.toy].song, speed);
         Read();
         Draw();
         ui.Hud();
+    }
+
+    /// The rings follow the song and not the frames, so a hitch does not leave them off the beat.
+    float Beaten(float dt)
+    {
+        float off = Sfx.At - Round.elapsed;
+        return Sfx.At < 0f || Mathf.Abs(off) > 1f ? dt : Mathf.Max(0f, dt + Mathf.Clamp(off - dt, -dt * 0.5f, dt * 0.5f));
     }
 
     void Draw()
@@ -240,6 +304,7 @@ public class Game : MonoBehaviour
                 case What.Bonk:
                     hole.Bonked();
                     Sfx.Bonk(Round.Times);
+                    Controls.Rumble(0.1f, 0.35f, 0.06f);
                     Fx.Stars(top);
                     Pop(top, "+" + n.value, Round.Times > 1 ? Ui.Sun : Color.white);
                     break;
@@ -254,6 +319,8 @@ public class Game : MonoBehaviour
                     if (hole) Fx.Zap(top);
                     Sfx.Zap();
                     Shake(0.4f);
+                    Hold(0.09f, 0.05f);
+                    Controls.Rumble(0.7f, 0.9f, 0.25f);
                     Toybox.Here.Bulbs.Flash();
                     ui.Flash(Ui.Jelly);
                     Pop(top, L.T(hole ? "ZAP!" : "TOO MANY GOT AWAY!"), Color.white);
@@ -262,15 +329,15 @@ public class Game : MonoBehaviour
                 case What.Fake: hole.Bonked(); Fx.Puff(top, 20); Sfx.Tap(); Pop(top, L.T("FAKE!"), Color.white); break;
                 case What.Power: Fx.Sparkle(top); Sfx.Power(); Pop(top, L.T(Powers[n.value]), Ui.Sun); if ((Power)n.value == Power.Wide) hammer.Wide(true); break;
                 case What.PowerEnd: if ((Power)n.value == Power.Wide) hammer.Wide(false); break;
-                case What.Quake: Shake(0.7f); Sfx.Roar(); foreach (var h in Toybox.Here.Holes) Fx.Puff(h.transform.position, 8); break;
+                case What.Quake: Shake(0.7f); Controls.Rumble(0.9f, 0.4f, 0.35f); Sfx.Roar(); foreach (var h in Toybox.Here.Holes) Fx.Puff(h.transform.position, 8); break;
                 case What.Perfect: Pop(top + Vector3.forward * 0.9f, L.T("PERFECT!"), Ui.Sun); break;
                 case What.Level: ui.Say(L.F("LEVEL {0}", n.value)); Toybox.Here.Bulbs.Flash(); Sfx.Go(); break;
                 case What.BossUp: Sfx.Roar(); Shake(0.3f); break;
                 case What.BossShield: hole.Wobble(); Sfx.Clank(); Pop(top, L.T("HIT THE HELPERS FIRST"), Color.white); break;
-                case What.BossHit: Shake(0.35f); Toybox.Here.Bulbs.Flash(); break;
+                case What.BossHit: Shake(0.35f); Hold(0.06f, 0.05f); Controls.Rumble(0.6f, 0.6f, 0.12f); Toybox.Here.Bulbs.Flash(); break;
                 case What.BossHeal: Pop(top, L.T("IT ATE!"), Ui.Green); Sfx.Power(); break;
                 case What.BossDuck: Fx.Puff(hole.transform.position, 14); break;
-                case What.BossDown: Fx.Sparkle(top); Fx.Stars(top); Sfx.Fanfare(); Shake(0.8f); ui.Say(L.T("DOWN IT GOES!")); break;
+                case What.BossDown: Hold(0.7f, 0.25f); Controls.Rumble(1f, 1f, 0.5f); Fx.Sparkle(top); Fx.Stars(top); Sfx.Fanfare(); Shake(0.8f); ui.Say(L.T("DOWN IT GOES!")); break;
                 case What.Drained: Sfx.PowerDown(); Sfx.Song(null); break;
                 case What.Over: Over(); break;
             }

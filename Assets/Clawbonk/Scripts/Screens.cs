@@ -24,7 +24,9 @@ public class Screens
     readonly Image[] powers = new Image[6];
     float pop, said;
     int toy;
-    bool sure;
+    bool sure, inPause;
+    static bool? full;
+    string shown;
 
     static Profile Me => Save.Me;
     static Color Soft => Ui.GreyDark;
@@ -59,6 +61,7 @@ public class Screens
         if (over) UnityEngine.Object.Destroy(over.gameObject);
         page = ui.Screen("Page");
         back = goBack;
+        shown = null;
         if (dim > 0f) ui.Cover(page, Ui.Fade(Ui.Ink, dim));
         return page;
     }
@@ -88,8 +91,11 @@ public class Screens
 
     RectTransform Desk(string title, Action goBack)
     {
+        bool turned = shown != title;
         var p = Open(goBack);
+        shown = title;
         var desk = ui.Box(p, "Desk", Ui.Middle, Vector2.zero, new Vector2(1920f, 1080f));
+        if (turned) desk.gameObject.AddComponent<PageIn>();
         var t = ui.Outlined(desk, title, 92, Ui.TopLeft, new Vector2(80f, 34f), Color.white);
         t.alignment = TextAnchor.MiddleLeft;
         Purse(p);
@@ -102,9 +108,10 @@ public class Screens
     {
         if (hud) UnityEngine.Object.Destroy(hud.gameObject);
         hud = null;
-        sure = false;
+        sure = inPause = false;
         var p = Open(null, 0f);
         var left = ui.Box(p, "Left", Ui.Middle, new Vector2(-520f, 0f), new Vector2(800f, 1080f));
+        left.gameObject.AddComponent<PageIn>();
         ui.Logo(left, new Vector2(40f, 60f), 720f).gameObject.AddComponent<Sway>();
         const float x = 70f, w = 322f;
         var play = Red(left, "PLAY", new Vector2(x, 350f), Campaign, 660f, 132f, 66);
@@ -318,14 +325,17 @@ public class Screens
 
     void Options(int at)
     {
-        var desk = Desk("OPTIONS", Home);
+        void Close() { PlayerPrefs.Save(); sure = false; if (!inPause) { Home(); return; } UnityEngine.Object.Destroy(page.gameObject); page = null; hud.gameObject.SetActive(true); Pause(); }
+        if (inPause) hud.gameObject.SetActive(false);
+        var desk = Desk("OPTIONS", Close);
+        full ??= Screen.fullScreen;
         var rows = new System.Collections.Generic.List<PushButton>();
         void Row(string name, string value, Action go)
         {
             int i = rows.Count;
-            var b = ui.Tile(desk, name, new Vector2(460f, 180f + i * 104f), new Vector2(1000f, 96f), Ui.Cream, Ui.CreamDark, () => { go(); Options(i); });
-            ui.Label(b.Cap, name, 38, Ui.TopLeft, new Vector2(36f, 6f), new Vector2(640f, 60f), Ui.Ink, true, TextAnchor.MiddleLeft);
-            ui.Label(b.Cap, value, 38, Ui.TopRight, new Vector2(-36f, 6f), new Vector2(400f, 60f), Ui.CoralDark, true, TextAnchor.MiddleRight);
+            var b = ui.Tile(desk, name, new Vector2(460f, 164f + i * 84f), new Vector2(1000f, 80f), Ui.Cream, Ui.CreamDark, () => { if (name != "Erase progress") sure = false; go(); Options(i); });
+            ui.Label(b.Cap, name, 36, Ui.TopLeft, new Vector2(36f, 7f), new Vector2(640f, 54f), Ui.Ink, true, TextAnchor.MiddleLeft);
+            ui.Label(b.Cap, value, 36, Ui.TopRight, new Vector2(-36f, 7f), new Vector2(400f, 54f), Ui.CoralDark, true, TextAnchor.MiddleRight);
             rows.Add(b);
         }
         float Step(float v) => v > 0.95f ? 0f : Mathf.Round((v + 0.1f) * 10f) / 10f;
@@ -333,11 +343,20 @@ public class Screens
         Row("Sound", Mathf.RoundToInt(Save.Sound * 100f) + "%", () => { Save.Sound = Step(Save.Sound); Sfx.Levels(); });
         Row("Camera shake", Save.Shake ? "On" : "Off", () => Save.Shake = !Save.Shake);
         Row("Flash when zapped", Save.Flash ? "On" : "Off", () => Save.Flash = !Save.Flash);
+        Row("Vibration", Save.Vibration ? "On" : "Off", () => { Save.Vibration = !Save.Vibration; Controls.Rumble(0.4f, 0.6f, 0.15f); });
         Row("Language", L.Spanish ? "Español" : "English", () => L.Spanish = !L.Spanish);
-        Row("Full screen", Screen.fullScreen ? "On" : "Off", () => Screen.fullScreen = !Screen.fullScreen);
-        Row("Erase progress", sure ? "Sure?" : "", () => { if (sure) Save.Clear(); sure = !sure; });
-        Grey(desk, "BACK", new Vector2(80f, 950f), Home, 300f, 96f, 40);
+        Row("Full screen", full.Value ? "On" : "Off", () => { full = !full; Fill(full.Value); });
+        Row("Vertical sync", Save.Sync ? "On" : "Off", () => Save.Sync = !Save.Sync);
+        if (!inPause) Row("Erase progress", sure ? "Sure?" : "", () => { if (sure) Save.Clear(); sure = !sure; });
+        Grey(desk, "BACK", new Vector2(80f, 950f), Close, 300f, 96f, 40);
         Focus(page, rows[at]);
+    }
+
+    static void Fill(bool on)
+    {
+        var r = Screen.currentResolution;
+        if (on) Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow);
+        else Screen.SetResolution(r.width * 3 / 4, r.height * 3 / 4, FullScreenMode.Windowed);
     }
 
     // ---- playing ------------------------------------------------------------------------------------
@@ -350,6 +369,7 @@ public class Screens
         var r = game.Round;
         hud = ui.Screen("Hud");
         back = null;
+        inPause = false;
         var panel = ui.Panel(hud, Ui.TopLeft, new Vector2(40f, 36f), new Vector2(470f, 150f), Ui.Coral, Ui.CoralDark);
         score = ui.Counter(panel, new Vector2(39f, 34f), 5);
         Drum.Show(score, 0, true);
@@ -438,13 +458,18 @@ public class Screens
 
     public void Pause()
     {
+        if (over) UnityEngine.Object.Destroy(over.gameObject);
+        inPause = true;
+        back = game.Resume;
         over = ui.Screen("Pause");
         ui.Cover(over, Ui.Fade(Ui.Ink, 0.6f));
-        var card = ui.Panel(over, Ui.Middle, Vector2.zero, new Vector2(600f, 600f), Ui.Cream, Ui.CreamDark);
+        var card = ui.Panel(over, Ui.Middle, Vector2.zero, new Vector2(600f, 730f), Ui.Cream, Ui.CreamDark);
+        card.gameObject.AddComponent<PageIn>();
         ui.Label(card, "PAUSED", 96, Ui.Top, new Vector2(0f, 56f), new Vector2(600f, 130f), Ui.Ink);
         var first = Red(card, "RESUME", new Vector2(90f, 196f), game.Resume);
-        Blue(card, "RESTART", new Vector2(90f, 324f), game.Again);
-        Grey(card, "MENU", new Vector2(90f, 452f), game.Menu);
+        Blue(card, "OPTIONS", new Vector2(90f, 324f), () => Options(0));
+        Blue(card, "RESTART", new Vector2(90f, 452f), game.Again);
+        Grey(card, "MENU", new Vector2(90f, 580f), game.Menu);
         Focus(over, first);
     }
 
@@ -459,18 +484,32 @@ public class Screens
         var r = game.Round;
         var plan = game.Plan;
         var p = Open(null, 0.5f);
+        inPause = false;
         bool sign = plan.mode == Mode.Endless && Save.Table.Qualifies(r.score);
         float tall = sign ? 900f : plan.mode is Mode.Campaign or Mode.Rhythm ? 720f : 560f;
         var card = ui.Panel(p, Ui.Middle, new Vector2(-230f, -10f), new Vector2(1000f, tall), Ui.Cream, Ui.CreamDark);
         string title = r.batteries <= 0 ? "OUT OF JUICE!" : r.Boss ? r.health <= 0 ? "BIG BONK!" : "IT GOT AWAY!" : plan.mode == Mode.Rhythm ? "ENCORE!" : "TIME'S UP!";
+        card.gameObject.AddComponent<PageIn>().seconds = 0.35f;
         ui.Label(card, title, 96, Ui.Top, new Vector2(0f, 46f), new Vector2(960f, 120f), Ui.Coral);
         var drums = ui.Counter(card, new Vector2(304f, 180f), 5);
         Drum.Show(drums, 0, true);
         Drum.Show(drums, r.score);
         int stars = plan.mode == Mode.Campaign ? r.Stars : plan.mode == Mode.Rhythm ? Profile.RhythmStars(r) : -1;
         float y = 312f;
-        if (stars >= 0) { ui.Stars(card, Ui.Top, new Vector2(0f, y), stars, 100f); y += 118f; }
-        ui.Label(card, game.Record ? "NEW BEST!" : "", 48, Ui.Top, new Vector2(0f, y), new Vector2(900f, 60f), Ui.SunDark);
+        if (stars >= 0)
+        {
+            ui.Stars(card, Ui.Top, new Vector2(0f, y), 0, 100f);
+            for (int i = 0; i < stars; i++)
+            {
+                var won = ui.Star(card, new Vector2((i - 1) * 105f, y), 100f).gameObject.AddComponent<Stamp>();
+                won.after = 0.6f + i * 0.35f;
+                won.landed = Sfx.Gold;
+            }
+            y += 118f;
+        }
+        var best = ui.Label(card, game.Record ? "NEW BEST!" : "", 48, Ui.Top, new Vector2(0f, y), new Vector2(900f, 60f), Ui.SunDark).gameObject.AddComponent<Stamp>();
+        best.after = 0.6f + Mathf.Max(0, stars) * 0.35f;
+        if (game.Record) best.landed = Sfx.Power;
         y += 62f;
         string stats = plan.mode == Mode.Rhythm ? L.F("{0} perfect     {1} good     {2} notes", r.perfect, r.good, r.Notes) : L.F("{0} bonks     {1}% on target     best streak {2}", r.hits, HitRate(r), r.bestStreak);
         ui.Words(card, stats, 32, new Vector2(40f, y), new Vector2(920f, 44f), Soft, TextAnchor.MiddleCenter);
@@ -481,7 +520,9 @@ public class Screens
 
         var table = Save.Table;
         PushButton first;
+        if (!sign) back = game.Menu;
         var side = ui.Box(p, "Side", Ui.Middle, new Vector2(530f, -10f), new Vector2(420f, tall));
+        side.gameObject.AddComponent<PageIn>().seconds = 0.35f;
         if (sign)
         {
             ui.Words(card, "New high score! Sign the label", 38, new Vector2(40f, 500f), new Vector2(920f, 50f), Ui.Ink, TextAnchor.MiddleCenter);
@@ -506,6 +547,8 @@ public class Screens
             Grey(side, "MENU", new Vector2(0f, b), game.Menu);
             Focus(page, first);
         }
+        side.GetComponent<PageIn>().focus = sign ? page.GetComponent<MenuFocus>().first : first.gameObject;
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         for (int i = 0; i < Mathf.Min(3, game.Fresh.Count); i++)
         {
             var row = ui.Plastic(side, Ui.TopLeft, new Vector2(0f, 584f + i * 76f), new Vector2(420f, 68f), Ui.Cream, 18f).transform;

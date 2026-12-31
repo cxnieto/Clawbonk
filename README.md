@@ -32,6 +32,8 @@ Bonk whatever comes up, except the one that looks angry. Golden ones give two mo
 | Bonk a hole directly | Q W E / A S D / Z X C | |
 | Pause | Esc | Start |
 
+In Rhythm the hit counts when you send the mallet, not when it lands, so just press on the beat.
+
 ## How it is made
 
 Unity 6000.3.15f1 (URP). Open `Assets/Clawbonk/Scenes/Game.unity` and press Play.

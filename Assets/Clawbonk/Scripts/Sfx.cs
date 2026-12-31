@@ -3,7 +3,10 @@ using UnityEngine;
 public static class Sfx
 {
     const int Rate = 44100;
-    static AudioSource source, music;
+    static readonly AudioSource[] voices = new AudioSource[10];
+    static AudioSource source, music, last;
+    static int voice;
+    static float level = 1f, rate = 1f;
     static AudioClip bonk, squish, swish, tap, zap, gold, shell, pop, tick, beep, go, whistle, click, powerDown, roar, power, fanfare, clank, cash;
     static float Tone(float t, float f) => Mathf.Sin(t * Mathf.PI * 2f * f);
 
@@ -12,13 +15,18 @@ public static class Sfx
         if (source) return;
         var holder = new GameObject("Sfx");
         Object.DontDestroyOnLoad(holder);
-        source = holder.AddComponent<AudioSource>();
-        source.playOnAwake = false;
+        for (int i = 0; i < voices.Length; i++)
+        {
+            voices[i] = holder.AddComponent<AudioSource>();
+            voices[i].playOnAwake = false;
+        }
+        source = voices[0];
         music = holder.AddComponent<AudioSource>();
-        music.playOnAwake = false;
-        music.loop = true;
-        source.volume = Save.Sound;
-        music.volume = Save.Music * 0.7f;
+        last = holder.AddComponent<AudioSource>();
+        music.playOnAwake = last.playOnAwake = false;
+        music.loop = last.loop = true;
+        holder.AddComponent<Ticker>().tick = Turn;
+        Levels();
         var rng = new System.Random(7);
         float Noise() => (float)rng.NextDouble() * 2f - 1f;
 
@@ -57,13 +65,32 @@ public static class Sfx
     public static void Song(AudioClip clip, float pitch = 1f)
     {
         Ensure();
-        music.pitch = pitch;
+        rate = pitch;
         if (song == clip && music.isPlaying) return;
+        // after a silence it comes in at once, on the beat; otherwise one goes out while the other comes in
+        level = song && clip ? 0f : 1f;
         song = clip;
-        if (!clip) { music.Stop(); return; }
+        (last, music) = (music, last);
+        if (!clip) { last.Stop(); return; }
         music.clip = clip;
         music.time = 0f;
+        music.pitch = pitch;
+        music.volume = Save.Music * 0.7f * level;
         music.Play();
+    }
+
+    /// Where the song is, in seconds.
+    public static float At => music && music.isPlaying ? music.timeSamples / (float)music.clip.frequency : -1f;
+
+    static void Turn()
+    {
+        float d = Time.unscaledDeltaTime;
+        music.pitch = Mathf.MoveTowards(music.pitch, rate, d * 0.4f);
+        level = Mathf.MoveTowards(level, 1f, d * 1.8f);
+        music.volume = Save.Music * 0.7f * level;
+        if (!last.isPlaying) return;
+        last.volume = Mathf.MoveTowards(last.volume, 0f, d * 1.2f);
+        if (last.volume <= 0f) last.Stop();
     }
 
     public static void Hold(bool on) { if (on) music.Pause(); else music.UnPause(); }
@@ -71,8 +98,7 @@ public static class Sfx
     public static void Levels()
     {
         Ensure();
-        source.volume = Save.Sound;
-        music.volume = Save.Music * 0.7f;
+        foreach (var v in voices) v.volume = Save.Sound;
     }
 
     static AudioClip Make(float seconds, System.Func<float, float, float> f)
@@ -88,6 +114,8 @@ public static class Sfx
     static void Play(AudioClip clip, float jitter = 0f, float pitch = 1f)
     {
         Ensure();
+        // each sound on its own voice, so that one does not bend the one before
+        source = voices[voice = (voice + 1) % voices.Length];
         source.pitch = pitch + Random.Range(-jitter, jitter);
         source.PlayOneShot(clip);
     }
